@@ -1502,6 +1502,9 @@ pub const VM = struct {
         const group = self.func_groups.buf[group_id];
         if (!group.overloaded) {
             // Check one function.
+            if (group.id >= self.funcSyms.buf.len) {
+                cy.panicFmt("Invalid function group id: {} >= {}", .{group.id, self.funcSyms.buf.len});
+            }
             const func = self.funcSyms.buf[group.id];
             if (self.isMethodFuncCompat(func, args)) {
                 return func;
@@ -1513,6 +1516,9 @@ pub const VM = struct {
             var cur: u32 = group.id;
             while (cur != cy.NullId) {
                 const entry = self.overloaded_funcs.buf[cur];
+                if (entry.id >= self.funcSyms.buf.len) {
+                    cy.panicFmt("Invalid overloaded function entry id: {} >= {}", .{entry.id, self.funcSyms.buf.len});
+                }
                 const func = self.funcSyms.buf[entry.id];
 
                 if (!func.is_method) {
