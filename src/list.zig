@@ -111,8 +111,12 @@ pub fn ListAligned(comptime T: type, comptime Align: ?u29) type {
                 self.buf.len = newCap;
             } else {
                 const old = self.buf;
+                const oldLen = self.len;
                 self.buf = try alloc.alignedAlloc(T, Align, newCap);
-                @memcpy(self.buf[0..self.len], old[0..self.len]);
+                // Explicit copy with verification for debugging
+                for (0..oldLen) |i| {
+                    self.buf[i] = old[i];
+                }
                 alloc.free(old);
             }
         }

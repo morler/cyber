@@ -98,7 +98,7 @@ const VMC = extern struct {
     }
 };
 
-const OverloadedFuncEntry = struct {
+const OverloadedFuncEntry = packed struct {
     id: u32,
     next: u32,
 };
@@ -133,7 +133,7 @@ pub const VM = struct {
     funcSymDetails: cy.List(rt.FuncSymDetail),
 
     /// Contiguous func ids. The first element in a segment contains the num of overloaded funcs for the func sym.
-    overloaded_funcs: cy.List(OverloadedFuncEntry),
+    overloaded_funcs: std.ArrayListUnmanaged(OverloadedFuncEntry),
 
     func_groups: cy.List(rt.FuncGroup),
 
@@ -1113,10 +1113,10 @@ pub const VM = struct {
     /// and eventually insertion will need to match the same order as the sema order.
     fn getLastOverloadedFunc(self: *VM, head: u32) u32 {
         var cur_id = head;
-        var cur = self.overloaded_funcs.buf[head];
+        var cur = self.overloaded_funcs.items[head];
         while (cur.next != cy.NullId) {
             cur_id = cur.next;
-            cur = self.overloaded_funcs.buf[cur_id];
+            cur = self.overloaded_funcs.items[cur_id];
         }
         return cur_id;
     }
@@ -1148,7 +1148,7 @@ pub const VM = struct {
         }
 
         if (!group.overloaded) {
-            const func_head = self.overloaded_funcs.len;
+            const func_head = self.overloaded_funcs.items.len;
             try self.overloaded_funcs.append(self.alloc, .{
                 .id = group.id,
                 .next = @intCast(func_head + 1),
@@ -1157,16 +1157,24 @@ pub const VM = struct {
                 .id = @intCast(id),
                 .next = cy.NullId,
             });
+            // Verify the entries were written correctly
+            if (self.overloaded_funcs.items[func_head].id != group.id) {
+                cy.panicFmt("Entry corruption detected: expected id={}, got id={}", .{group.id, self.overloaded_funcs.items[func_head].id});
+            }
             group.id = @intCast(func_head);
             group.overloaded = true;
         } else {
             const last = self.getLastOverloadedFunc(group.id);
-            const next = self.overloaded_funcs.len;
+            const next = self.overloaded_funcs.items.len;
             try self.overloaded_funcs.append(self.alloc, .{
                 .id = @intCast(id),
                 .next = cy.NullId,
             });
-            self.overloaded_funcs.buf[last].next = @intCast(next);
+            // Verify the entry was written correctly
+            if (self.overloaded_funcs.items[next].id != @as(u32, @intCast(id))) {
+                cy.panicFmt("Entry corruption detected in append: expected id={}, got id={}", .{@as(u32, @intCast(id)), self.overloaded_funcs.items[next].id});
+            }
+            self.overloaded_funcs.items[last].next = @intCast(next);
         }
         return id;
     }
@@ -1345,7 +1353,7 @@ pub const VM = struct {
 
         var cur = entry;
         while (cur != cy.NullId) {
-            const ofunc = self.overloaded_funcs.buf[cur];
+            const ofunc = self.overloaded_funcs.items[cur];
             const func = self.funcSyms.buf[ofunc.id];
             if (!self.isFuncCompat(func, vals)) {
                 cur = ofunc.next;
@@ -1515,9 +1523,12 @@ pub const VM = struct {
             // Overloaded functions.
             var cur: u32 = group.id;
             while (cur != cy.NullId) {
-                const entry = self.overloaded_funcs.buf[cur];
+                if (cur >= self.overloaded_funcs.items.len) {
+                    cy.panicFmt("Invalid overloaded function cursor: {} >= {}", .{cur, self.overloaded_funcs.items.len});
+                }
+                const entry = self.overloaded_funcs.items[cur];
                 if (entry.id >= self.funcSyms.buf.len) {
-                    cy.panicFmt("Invalid overloaded function entry id: {} >= {}", .{entry.id, self.funcSyms.buf.len});
+                    cy.panicFmt("Invalid overloaded function entry id: {} >= {} (cursor={}, entry={})", .{entry.id, self.funcSyms.buf.len, cur, entry});
                 }
                 const func = self.funcSyms.buf[entry.id];
 
@@ -2371,7 +2382,7 @@ fn panicIncompatibleLambdaSig(vm: *cy.VM, args: []const Value, cstrFuncSigId: se
 /// Runtime version of `sema.reportIncompatibleCallSig`.
 fn panicIncompatibleCallSymSig(vm: *cy.VM, overload_entry: u32, args: []const Value) error{Panic, OutOfMemory} {
     // Use first func to determine name.
-    const first_ofunc = vm.overloaded_funcs.buf[overload_entry];
+    const first_ofunc = vm.overloaded_funcs.items[overload_entry];
     const first_func_details = vm.funcSymDetails.buf[first_ofunc.id];
     const name = first_func_details.namePtr[0..first_func_details.nameLen];
 
@@ -2401,7 +2412,7 @@ fn panicIncompatibleCallSymSig(vm: *cy.VM, overload_entry: u32, args: []const Va
 
     var cur = first_ofunc.next;
     while (cur != cy.NullId) {
-        const ofunc = vm.overloaded_funcs.buf[cur];
+        const ofunc = vm.overloaded_funcs.items[cur];
         try w.writeByte('\n');
         const func_details = vm.funcSymDetails.buf[ofunc.id];
         funcStr = vm.sema.formatFuncSig(func_details.funcSigId, &cy.tempBuf, null) catch return error.OutOfMemory;
@@ -2451,7 +2462,7 @@ fn panicIncompatibleMethodSig(
     } else {
         var cur: u32 = group.id;
         while (cur != cy.NullId) {
-            const ofunc = vm.overloaded_funcs.buf[cur];
+            const ofunc = vm.overloaded_funcs.items[cur];
             const func = vm.funcSyms.buf[ofunc.id];
             if (!func.is_method) {
                 cur = ofunc.next;

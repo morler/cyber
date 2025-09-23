@@ -4531,9 +4531,12 @@ pub fn pushUnwindSlot(c: *Chunk, slot: u8) !void {
 
 pub fn popUnwindTry(c: *Chunk, catch_pc: usize, node: *ast.Node) !void {
     log.tracev("-pop unwind try: stack={} catch={}", .{c.unwind_stack.items.len, catch_pc});
+    if (c.unwind_stack.items.len == 0) {
+        return c.reportErrorFmt("Pop try unwind: empty stack", &.{}, node);
+    }
     const entry = c.unwind_stack.pop();
     if (entry.type != .try_e) {
-        return c.reportErrorFmt("Pop try unwind, found {}.", &.{v(entry.type)}, node);
+        return c.reportErrorFmt("Pop try unwind, found {} (stack was {} items)", &.{v(entry.type), v(c.unwind_stack.items.len + 1)}, node);
     }
     if (entry.created) {
         c.buf.unwind_trys.items[entry.rt_idx].catch_pc = @intCast(catch_pc);
