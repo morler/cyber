@@ -2,9 +2,9 @@ const std = @import("std");
 
 pub fn createModule(b: *std.Build) *std.Build.Module {
     const mod = b.createModule(.{
-        .root_source_file = .{ .path = thisDir() ++ "/mimalloc.zig" },
+        .root_source_file = b.path("lib/mimalloc/mimalloc.zig"),
     });
-    mod.addIncludePath(.{ .path = thisDir() ++ "/vendor/include" });
+    mod.addIncludePath(b.path("lib/mimalloc/vendor/include"));
     return mod;
 }
 
@@ -19,7 +19,7 @@ pub fn buildAndLink(b: *std.Build, mod: *std.Build.Module, opts: BuildOptions) v
         .target = opts.target,
         .optimize = opts.optimize,
     });
-    lib.addIncludePath(.{ .path = thisDir() ++ "/vendor/include" });
+    lib.addIncludePath(b.path("lib/mimalloc/vendor/include"));
     lib.linkLibC();
     // lib.disable_sanitize_c = true;
 
@@ -28,13 +28,13 @@ pub fn buildAndLink(b: *std.Build, mod: *std.Build.Module, opts: BuildOptions) v
     if (opts.target.result.os.tag == .windows) {
     } else if (opts.target.result.os.tag == .macos) {
         if (opts.target.result.cpu.arch == .aarch64) {
-            lib.addSystemIncludePath(.{ .path = "/Applications/Xcode_15.0.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include" });
+            lib.addSystemIncludePath(b.path("/Applications/Xcode_15.0.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include"));
         } else {
             // Github macos-12 runner (https://github.com/actions/runner-images/blob/main/images/macos/macos-12-Readme.md).
-            lib.addSystemIncludePath(.{ .path = "/Applications/Xcode_14.0.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include" });
+            lib.addSystemIncludePath(b.path("/Applications/Xcode_14.0.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include"));
         }
-        lib.addSystemIncludePath(.{ .path = "/Library/Developer/CommandLineTools/SDKs/MacOSX12.1.sdk/usr/include" });
-        lib.addSystemIncludePath(.{ .path = "/Library/Developer/CommandLineTools/SDKs/MacOSX12.3.sdk/usr/include" });
+        lib.addSystemIncludePath(b.path("/Library/Developer/CommandLineTools/SDKs/MacOSX12.1.sdk/usr/include"));
+        lib.addSystemIncludePath(b.path("/Library/Developer/CommandLineTools/SDKs/MacOSX12.3.sdk/usr/include"));
     }
     if (opts.optimize == .Debug) {
         // For debugging:
@@ -59,31 +59,31 @@ pub fn buildAndLink(b: *std.Build, mod: *std.Build.Module, opts: BuildOptions) v
 
     var sources = std.ArrayList([]const u8).init(b.allocator);
     sources.appendSlice(&.{
-        "/vendor/src/alloc.c",
-        "/vendor/src/alloc-aligned.c",
-        "/vendor/src/page.c",
-        "/vendor/src/heap.c",
-        "/vendor/src/random.c",
-        "/vendor/src/options.c",
-        "/vendor/src/bitmap.c",
-        "/vendor/src/os.c",
-        "/vendor/src/init.c",
-        "/vendor/src/segment.c",
-        "/vendor/src/segment-map.c",
-        "/vendor/src/arena.c",
-        "/vendor/src/stats.c",
-        "/vendor/src/prim/prim.c",
-        "/vendor/src/libc.c",
+        "lib/mimalloc/vendor/src/alloc.c",
+        "lib/mimalloc/vendor/src/alloc-aligned.c",
+        "lib/mimalloc/vendor/src/page.c",
+        "lib/mimalloc/vendor/src/heap.c",
+        "lib/mimalloc/vendor/src/random.c",
+        "lib/mimalloc/vendor/src/options.c",
+        "lib/mimalloc/vendor/src/bitmap.c",
+        "lib/mimalloc/vendor/src/os.c",
+        "lib/mimalloc/vendor/src/init.c",
+        "lib/mimalloc/vendor/src/segment.c",
+        "lib/mimalloc/vendor/src/segment-map.c",
+        "lib/mimalloc/vendor/src/arena.c",
+        "lib/mimalloc/vendor/src/stats.c",
+        "lib/mimalloc/vendor/src/prim/prim.c",
+        "lib/mimalloc/vendor/src/libc.c",
     }) catch @panic("error");
     for (sources.items) |src| {
         lib.addCSourceFile(.{
-            .file = .{ .path = b.fmt("{s}{s}", .{thisDir(), src}) },
+            .file = b.path(src),
             .flags = c_flags.items,
         });
     }
     if (opts.target.result.os.tag != .windows) {
         lib.addCSourceFile(.{
-            .file = .{ .path = b.fmt("{s}/vendor/src/alloc-posix.c", .{thisDir()}) },
+            .file = b.path("lib/mimalloc/vendor/src/alloc-posix.c"),
             .flags = c_flags.items,
         });
     }
