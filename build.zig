@@ -161,13 +161,12 @@ pub fn build(b: *std.Build) !void {
         opts.cli = false;
         opts.applyOverrides();
 
-        const lib = b.addExecutable(.{
+        const lib = b.addSharedLibrary(.{
             .name = "cyber-web",
             .root_source_file = b.path("src/web.zig"),
             .target = rtarget,
             .optimize = optimize,
         });
-        lib.entry = .disabled;
         if (optimize != .Debug) {
             // Disable to see better symbols when debugging wasm.
             lib.root_module.strip = true;
