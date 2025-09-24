@@ -379,6 +379,10 @@ export fn clSetModuleLoader(vm: *cy.VM, loader: c.ModuleLoaderFn) void {
     vm.compiler.moduleLoader = loader;
 }
 
+export fn clDefaultModuleLoader(vm: *cy.VM, spec: c.Str, res: ?*c.Module) bool {
+    return cy.compiler.defaultModuleLoader(@ptrCast(vm), spec, res);
+}
+
 export fn clGetPrinter(vm: *cy.VM) c.PrintFn {
     return vm.print;
 }

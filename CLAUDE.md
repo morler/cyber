@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Cyber is a fast, efficient, and concurrent scripting language written in Zig and C. It can be embedded into applications, games, or engines, and comes with a CLI for general scripting. The project uses Zig 0.12.0 as the build system and primary language.
+Cyber is a fast, efficient, and concurrent scripting language written in Zig and C. It can be embedded into applications, games, or engines, and comes with a CLI for general scripting. The project uses Zig 0.14.0 as the build system and primary language.
 
 ## Build Commands
 

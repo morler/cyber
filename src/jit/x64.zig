@@ -646,7 +646,7 @@ const Feature = enum(u8) {
 };
 
 test "x64 encoding" {
-    var buf: std.ArrayListAlignedUnmanaged(u8, std.mem.page_size) = .{};
+    var buf: std.ArrayListAlignedUnmanaged(u8, 4096) = .{};
     defer buf.deinit(t.alloc);
     const encoder = Encoder{ .alloc = t.alloc, .buf = &buf };
 

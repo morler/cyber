@@ -59,7 +59,7 @@ pub fn getAllocator() std.mem.Allocator {
         .zig => {
             if (builtin.is_test) {
                 if (cy.Trace) {
-                    trace_allocator.alloc = t.alloc;
+                    trace_allocator.backing_alloc = t.alloc;
                     return trace_allocator.allocator();
                 } else {
                     return t.alloc;
@@ -102,6 +102,7 @@ pub const TraceAllocator = struct {
         .alloc = alloc,
         .resize = resize,
         .free = free,
+        .remap = remap,
     };
 
     pub fn allocator(self: *TraceAllocator) std.mem.Allocator {
@@ -111,20 +112,32 @@ pub const TraceAllocator = struct {
         };
     }
 
-    fn alloc(ptr: *anyopaque, len: usize, log2_align: u8, ret_addr: usize) ?[*]u8 {
+    fn alloc(ptr: *anyopaque, len: usize, alignment: std.mem.Alignment, ret_addr: usize) ?[*]u8 {
         const self: *TraceAllocator = @ptrCast(@alignCast(ptr));
-        return self.backing_alloc.rawAlloc(len, log2_align, ret_addr);
+        return self.backing_alloc.rawAlloc(len, alignment, ret_addr);
     }
 
-    fn resize(ptr: *anyopaque, buf: []u8, log2_align: u8, new_len: usize, ret_addr: usize) bool {
+    fn resize(ptr: *anyopaque, buf: []u8, alignment: std.mem.Alignment, new_len: usize, ret_addr: usize) bool {
         const self: *TraceAllocator = @ptrCast(@alignCast(ptr));
-        return self.backing_alloc.rawResize(buf, log2_align, new_len, ret_addr);
+        return self.backing_alloc.rawResize(buf, alignment, new_len, ret_addr);
     }
 
-    fn free(ptr: *anyopaque, buf: []u8, log2_align: u8, ret_addr: usize) void {
+    fn free(ptr: *anyopaque, buf: []u8, alignment: std.mem.Alignment, ret_addr: usize) void {
         const self: *TraceAllocator = @ptrCast(@alignCast(ptr));
         @memset(buf, 0);
-        return self.backing_alloc.rawFree(buf, log2_align, ret_addr);
+        return self.backing_alloc.rawFree(buf, alignment, ret_addr);
+    }
+
+    fn remap(ptr: *anyopaque, buf: []u8, alignment: std.mem.Alignment, new_len: usize, ret_addr: usize) ?[*]u8 {
+        const self: *TraceAllocator = @ptrCast(@alignCast(ptr));
+        if (new_len <= buf.len) {
+            return buf.ptr;
+        }
+        const new_mem = self.backing_alloc.rawAlloc(new_len, alignment, ret_addr) orelse return null;
+        @memcpy(new_mem[0..buf.len], buf);
+        @memset(buf, 0);
+        self.backing_alloc.rawFree(buf, alignment, ret_addr);
+        return new_mem;
     }
 };
 

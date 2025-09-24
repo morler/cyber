@@ -111,11 +111,11 @@ pub fn getPos(c: *cy.Chunk) usize {
     return c.jitBuf.buf.items.len;
 }
 
-pub fn ensureUnusedCap(buf: *std.ArrayListAlignedUnmanaged(u8, std.mem.page_size), alloc: std.mem.Allocator, size: usize) !usize {
+pub fn ensureUnusedCap(buf: *std.ArrayListAlignedUnmanaged(u8, 4096), alloc: std.mem.Allocator, size: usize) !usize {
     if (buf.items.len + size > buf.capacity) {
         var inc = buf.capacity / 2;
-        if (inc <= std.mem.page_size) {
-            inc = std.mem.page_size;
+        if (inc <= 4096) {
+            inc = 4096;
         }
         try buf.ensureTotalCapacityPrecise(alloc, buf.capacity + inc);
     }
