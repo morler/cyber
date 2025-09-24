@@ -605,7 +605,7 @@ fn newFFI(vm: *cy.VM) Value {
 pub fn bindLib(vm: *cy.VM) anyerror!Value {
     if (!cy.hasFFI) return vm.prepPanic("Unsupported.");
 
-    return @call(.never_inline, ffi.ffiBindLib, .{vm, .{}});
+    return @call(.never_inline, ffi.ffiBindLib, .{vm, ffi.BindLibConfig{}});
 }
 
 pub fn bindLibExt(vm: *cy.VM) anyerror!Value {

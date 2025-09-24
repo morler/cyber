@@ -58,7 +58,7 @@ pub const Reloc = struct {
 };
 
 pub const CodeBuffer = struct {
-    buf: std.ArrayListAlignedUnmanaged(u8, std.mem.page_size),
+    buf: std.ArrayListAlignedUnmanaged(u8, 4096),
 
     /// Where main begins. Currently only jit code uses this.
     mainPc: u32,

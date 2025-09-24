@@ -58,7 +58,7 @@ pub fn eqApproxDec(act: anytype, exp: @TypeOf(act), tolerance: @TypeOf(act)) !vo
     }
 }
 
-pub fn eqUnionEnum(act: anytype, exp: @Type(.EnumLiteral)) !void {
+pub fn eqUnionEnum(act: anytype, exp: @Type(.enum_literal)) !void {
     if (@typeInfo(@TypeOf(act)) == .Union) {
         try eq(@intFromEnum(act), @intFromEnum(@as(@typeInfo(@TypeOf(act)).Union.tag_type.?, exp)));
     } else {
@@ -155,7 +155,7 @@ pub const Mock = struct {
         }
     }
 
-    pub fn add(self: *Self, comptime E: @Type(.EnumLiteral)) void {
+    pub fn add(self: *Self, comptime E: @Type(.enum_literal)) void {
         std.debug.print("add {s}\n", .{@tagName(E)});
         std.debug.assert(!self.funcs.contains(@tagName(E)));
         self.funcs.put(@tagName(E), .{
@@ -163,7 +163,7 @@ pub const Mock = struct {
         }) catch unreachable;
     }
 
-    pub fn getNumCalls(self: Self, comptime E: @Type(.EnumLiteral)) u32 {
+    pub fn getNumCalls(self: Self, comptime E: @Type(.enum_literal)) u32 {
         return self.funcs.get(@tagName(E)).?.call_count;
     }
 };

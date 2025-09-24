@@ -54,7 +54,7 @@ pub const Register = enum(u8) {
 
 pub const Encoder = struct {
     alloc: std.mem.Allocator,
-    buf: *std.ArrayListAlignedUnmanaged(u8, std.mem.page_size),
+    buf: *std.ArrayListAlignedUnmanaged(u8, 4096),
 
     fn ensureUnusedCap(self: Encoder, size: usize) !void {
         _ = try gen.ensureUnusedCap(self.buf, self.alloc, size);
@@ -365,7 +365,7 @@ fn encodeMemory(buf: []u8, len: *usize, enc: Encoding, mem: Memory, op: Op) void
                     @memcpy(buf[len.*..len.*+4], std.mem.asBytes(&sib.disp));
                     len.* += 4;
                 },
-                .reg => |base| {
+                .register => |base| {
                     if (false) {
                         // TODO: base.class() == .segment
                     } else {
@@ -419,7 +419,7 @@ fn encodeMemory(buf: []u8, len: *usize, enc: Encoding, mem: Memory, op: Op) void
                 else => unreachable,
             }
         },
-        .rip => |rip| {
+        .rip_disp => |rip| {
             buf[len.*] = ModRM.ripDisp32(opEnc);
             len.* += 1;
 
@@ -508,8 +508,8 @@ pub const Op = struct {
             .reg => self.data.reg.isExtended(),
             .mem => {
                 const base = self.data.mem.base();
-                if (base == .reg) {
-                    return base.reg.isExtended();
+                if (base == .register) {
+                    return base.register.isExtended();
                 } else return false;
             },
         };
@@ -533,21 +533,21 @@ pub const Op = struct {
 pub const Memory = union(enum) {
     sib: Sib,
     moffs: Moffs,
-    rip: i32,
+    rip_disp: i32,
 
     pub fn sibBase(base_: Base, disp: i32) Memory {
         return .{ .sib = Sib{ .base = base_, .disp = disp, .scaleIndex = ScaleIndex.none } };
     }
 
     pub fn rip(disp: i32) Memory {
-        return .{ .rip = disp };
+        return .{ .rip_disp = disp };
     }
 
     fn base(self: Memory) Base {
         return switch (self) {
-            .moffs => |moffs| .{ .reg = moffs.seg },
+            .moffs => |moffs| .{ .register = moffs.seg },
             .sib => |sib| sib.base,
-            .rip => .none,
+            .rip_disp => .none,
         };
     }
 };
@@ -561,11 +561,11 @@ const ScaleIndex = struct {
 
 pub const Base = union(enum) {
     none,
-    reg: Register,
+    register: Register,
     frame: FrameIndex,
 
     pub fn reg(r: Register) Base {
-        return .{ .reg = r };
+        return .{ .register = r };
     }
 };
 

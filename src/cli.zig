@@ -50,12 +50,11 @@ pub const CliData = struct {
 
 comptime {
     if (!builtin.is_test or !build_options.link_test) {
-        @export(clInitCLI, .{ .name = "clInitCLI", .linkage = .strong });
-        @export(clDeinitCLI, .{ .name = "clDeinitCLI", .linkage = .strong });
+        // Functions are exported using 'export fn' syntax
     }
 }
 
-pub fn clInitCLI(vm: *cy.VM) callconv(.C) void {
+pub export fn clInitCLI(vm: *cy.VM) void {
     C.setResolver(@ptrCast(vm), resolve);
     C.setModuleLoader(@ptrCast(vm), loader);
     C.setPrinter(@ptrCast(vm), print);
@@ -66,7 +65,7 @@ pub fn clInitCLI(vm: *cy.VM) callconv(.C) void {
     vm.data.put(vm.alloc, "cli", cli_data) catch @panic("error");
 }
 
-pub fn clDeinitCLI(vm: *cy.VM) callconv(.C) void {
+pub export fn clDeinitCLI(vm: *cy.VM) void {
     const cli_data = vm.getData(*CliData, "cli");
     vm.alloc.destroy(cli_data);
 }

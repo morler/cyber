@@ -2766,7 +2766,7 @@ pub fn resolveUserVar(c: *cy.Chunk, sym: *cy.sym.UserVar) !void {
     sym.ir = res.irIdx;
     sym.resolving_init = false;
 
-    var svar_init = c.compiler.svar_init_stack.pop();
+    var svar_init = c.compiler.svar_init_stack.pop().?;
     sym.deps = try svar_init.deps.toOwnedSlice(c.alloc);
 }
 

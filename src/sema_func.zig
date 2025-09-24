@@ -196,7 +196,7 @@ pub fn matchFunc(c: *cy.Chunk, func: *cy.sym.Func, arg_start: usize, nargs: usiz
     const func_sig = c.sema.getFuncSig(func.funcSigId);
     const params = func_sig.params();
     if (params.len != nargs) {
-        return reportIncompatCallFunc(c, func, arg_start, cstr.ret, node);
+        return reportIncompatCallFuncLocal(c, func, arg_start, cstr.ret, node);
     }
 
     const loc = try c.ir.pushEmptyArray(c.alloc, u32, nargs);
@@ -249,13 +249,13 @@ pub fn matchFunc(c: *cy.Chunk, func: *cy.sym.Func, arg_start: usize, nargs: usiz
             c.valueStack.items[ct_arg_start + rt_arg_idx] = final_arg.res.ct.value;
             rt_arg_idx += 1;
         } else if (final_arg.resolve_t == .incompat) {
-            return reportIncompatCallFunc(c, func, arg_start, cstr.ret, arg.node);
+            return reportIncompatCallFuncLocal(c, func, arg_start, cstr.ret, arg.node);
         }
     }
 
     // Check return type.
     if (!cy.types.isValidReturnType(c.compiler, func.retType, cstr.ret)) {
-        return reportIncompatCallFunc(c, func, arg_start, cstr.ret, node);
+        return reportIncompatCallFuncLocal(c, func, arg_start, cstr.ret, node);
     }
 
     if (cstr.ct_call) {
@@ -311,7 +311,7 @@ pub fn matchFuncSym(c: *cy.Chunk, func_sym: *cy.sym.FuncSym, arg_start: usize, n
         next = func.next;
     }
 
-    return reportIncompatCallFuncSym(c, func_sym, arg_start, cstr.ret, node);
+    return reportIncompatCallFuncSymLocal(c, func_sym, arg_start, cstr.ret, node);
 }
 
 fn matchOverloadedFunc(c: *cy.Chunk, func: *cy.Func, arg_start: usize, nargs: usize, template_arg_start: usize, cstr: CallCstr, args_loc: u32) !?FuncSymResult {
@@ -534,7 +534,7 @@ fn matchArg(c: *cy.Chunk, arg: Argument, param: sema.FuncParam, config: MatchCon
     return resolved_arg;
 }
 
-fn reportIncompatCallFuncSym(c: *cy.Chunk, sym: *cy.sym.FuncSym, arg_start: usize, ret_cstr: cy.types.ReturnCstr, node: *ast.Node) anyerror {
+fn reportIncompatCallFuncSymLocal(c: *cy.Chunk, sym: *cy.sym.FuncSym, arg_start: usize, ret_cstr: cy.types.ReturnCstr, node: *ast.Node) anyerror {
     const type_start = c.typeStack.items.len;
     defer c.typeStack.items.len = type_start;
 
@@ -551,10 +551,10 @@ fn reportIncompatCallFuncSym(c: *cy.Chunk, sym: *cy.sym.FuncSym, arg_start: usiz
         }
     }
     const types = c.typeStack.items[type_start..];
-    return sema.reportIncompatCallFuncSym(c, sym, types, ret_cstr, node);
+    return @import("sema.zig").reportIncompatCallFuncSym(c, sym, types, ret_cstr, node);
 }
 
-fn reportIncompatCallFunc(c: *cy.Chunk, func: *cy.Func, arg_start: usize, ret_cstr: cy.types.ReturnCstr, node: *ast.Node) anyerror {
+fn reportIncompatCallFuncLocal(c: *cy.Chunk, func: *cy.Func, arg_start: usize, ret_cstr: cy.types.ReturnCstr, node: *ast.Node) anyerror {
     const type_start = c.typeStack.items.len;
     defer c.typeStack.items.len = type_start;
 
@@ -571,7 +571,7 @@ fn reportIncompatCallFunc(c: *cy.Chunk, func: *cy.Func, arg_start: usize, ret_cs
         }
     }
     const types = c.typeStack.items[type_start..];
-    return sema.reportIncompatCallFunc(c, func, types, ret_cstr, node);
+    return @import("sema.zig").reportIncompatCallFunc(c, func, types, ret_cstr, node);
 }
 
 fn expectTypeFromTemplate(c: *cy.Chunk, type_id: cy.TypeId, exp: *cy.sym.Template, node: *ast.Node) !*cy.sym.Variant {

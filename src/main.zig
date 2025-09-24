@@ -345,8 +345,7 @@ fn version() void {
     std.debug.print("{s}\n", .{build_options.full_version});
 }
 
-pub fn panic(msg: []const u8, errRetTrace: ?*std.builtin.StackTrace, _: ?usize) noreturn {
-    const ret = @returnAddress();
+pub fn panic(msg: []const u8, _: ?*std.builtin.StackTrace, _: ?usize) noreturn {
     // TODO: Print something useful if caused by script execution.
-    std.debug.panicImpl(errRetTrace, ret, msg);
+    @panic(msg);
 }

@@ -96,7 +96,7 @@ pub fn deinitAllocator() void {
 
 // Uses a backing allocator and zeros the freed memory to surface UB more consistently.
 pub const TraceAllocator = struct {
-    alloc: std.mem.Allocator,
+    backing_alloc: std.mem.Allocator,
 
     const vtable = std.mem.Allocator.VTable{
         .alloc = alloc,
@@ -113,18 +113,18 @@ pub const TraceAllocator = struct {
 
     fn alloc(ptr: *anyopaque, len: usize, log2_align: u8, ret_addr: usize) ?[*]u8 {
         const self: *TraceAllocator = @ptrCast(@alignCast(ptr));
-        return self.alloc.rawAlloc(len, log2_align, ret_addr);
+        return self.backing_alloc.rawAlloc(len, log2_align, ret_addr);
     }
 
     fn resize(ptr: *anyopaque, buf: []u8, log2_align: u8, new_len: usize, ret_addr: usize) bool {
         const self: *TraceAllocator = @ptrCast(@alignCast(ptr));
-        return self.alloc.rawResize(buf, log2_align, new_len, ret_addr);
+        return self.backing_alloc.rawResize(buf, log2_align, new_len, ret_addr);
     }
 
     fn free(ptr: *anyopaque, buf: []u8, log2_align: u8, ret_addr: usize) void {
         const self: *TraceAllocator = @ptrCast(@alignCast(ptr));
         @memset(buf, 0);
-        return self.alloc.rawFree(buf, log2_align, ret_addr);
+        return self.backing_alloc.rawFree(buf, log2_align, ret_addr);
     }
 };
 

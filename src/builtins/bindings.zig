@@ -105,7 +105,6 @@ pub fn prepareThrowSymbol(vm: *cy.UserVM, sym: Symbol) Value {
 }  
 
 pub fn bindCore(self: *cy.VM) !void {
-    @setCold(true);
     for (std.enums.values(Symbol)) |sym| {
         try ensureSymbol(self, @tagName(sym), sym);
     }

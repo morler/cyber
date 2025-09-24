@@ -203,7 +203,7 @@ const Chunk = struct {
     }
 
     fn popProc(c: *Chunk) void {
-        _ = c.procs.pop();
+        _ = c.procs.pop().?;
         c.indent -= 1;
     }
 

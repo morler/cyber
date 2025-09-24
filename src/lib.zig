@@ -1109,9 +1109,4 @@ pub export fn zig_log_u32(buf: [*c]const u8, val: u32) void {
     log.tracev("{s}: {}", .{ buf, val });
 }
 
-comptime {
-    if (build_options.rt != .pm) {
-        @export(cy.compiler.defaultModuleResolver, .{ .name = "clDefaultResolver", .linkage = .strong });
-        @export(cy.compiler.defaultModuleLoader, .{ .name = "clDefaultModuleLoader", .linkage = .strong });
-    }
-}
+// These functions are exported elsewhere if needed

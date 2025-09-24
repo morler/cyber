@@ -755,5 +755,5 @@ pub fn pushData(c: *cy.Chunk, data: Data) !void {
 }
 
 pub fn popData(c: *cy.Chunk) Data {
-    return c.dataStack.pop();
+    return c.dataStack.pop().?;
 }
