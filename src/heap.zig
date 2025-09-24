@@ -129,15 +129,13 @@ pub const TraceAllocator = struct {
     }
 
     fn remap(ptr: *anyopaque, buf: []u8, alignment: std.mem.Alignment, new_len: usize, ret_addr: usize) ?[*]u8 {
-        const self: *TraceAllocator = @ptrCast(@alignCast(ptr));
-        if (new_len <= buf.len) {
-            return buf.ptr;
-        }
-        const new_mem = self.backing_alloc.rawAlloc(new_len, alignment, ret_addr) orelse return null;
-        @memcpy(new_mem[0..buf.len], buf);
-        @memset(buf, 0);
-        self.backing_alloc.rawFree(buf, alignment, ret_addr);
-        return new_mem;
+        _ = ptr;
+        _ = buf;
+        _ = alignment;
+        _ = new_len; 
+        _ = ret_addr;
+        // For simplicity, just indicate that we can't remap
+        return null;
     }
 };
 
